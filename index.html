@@ -1,0 +1,1707 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meadow Roulette: Duel</title>
+  <style>
+    :root {
+      --ink: #fff4ce;
+      --muted: #bdd0c4;
+      --panel: #18242b;
+      --line: #43575d;
+      --gold: #f5bb4d;
+      --red: #ef5a52;
+      --green: #71df7e;
+      --blue: #75cfff;
+      --violet: #b78bff;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: linear-gradient(180deg, #1d3135 0%, #17262b 55%, #101820 100%);
+      color: var(--ink);
+      font-family: "Trebuchet MS", Verdana, system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    body { min-height: 100dvh; }
+
+    button {
+      min-height: 44px;
+      border: 2px solid #687778;
+      border-radius: 8px;
+      background: #33434b;
+      color: var(--ink);
+      box-shadow: inset 0 -3px 0 rgba(0,0,0,.35), 0 2px 0 rgba(0,0,0,.25);
+      cursor: pointer;
+      font: inherit;
+      font-weight: 900;
+      padding: 10px 12px;
+      touch-action: manipulation;
+    }
+    button:active:not(:disabled) { transform: translateY(2px); }
+    button:disabled {
+      cursor: not-allowed;
+      filter: grayscale(.75) brightness(.65);
+      opacity: .7;
+    }
+
+    .app {
+      width: min(100%, 980px);
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: grid;
+      grid-template-rows: auto auto auto 1fr;
+      gap: 10px;
+      padding: 10px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand strong {
+      display: block;
+      font-size: clamp(1.15rem, 4.8vw, 2rem);
+      letter-spacing: 0;
+      line-height: 1;
+      text-transform: uppercase;
+      text-shadow: 0 3px 0 #642f2c, 0 5px 0 #091015;
+    }
+    .brand span {
+      color: var(--muted);
+      font-size: .8rem;
+      font-weight: 800;
+    }
+    .mute {
+      flex: 0 0 auto;
+      min-width: 88px;
+      background: #453a58;
+    }
+
+    .hud {
+      display: grid;
+      gap: 8px;
+    }
+    .fighters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .fighter, .roundline, .controls {
+      background: rgba(20, 30, 36, .92);
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 4px 0 rgba(0,0,0,.25);
+      padding: 8px;
+      min-width: 0;
+    }
+    .fighter-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: .86rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+    .tags {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      min-height: 20px;
+    }
+    .tag {
+      border: 1px solid #83684b;
+      border-radius: 4px;
+      background: #4f4030;
+      color: #ffe7aa;
+      font-size: .66rem;
+      line-height: 1;
+      padding: 4px 5px;
+      white-space: nowrap;
+    }
+    .hp {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-top: 7px;
+    }
+    .hp-seg {
+      height: 14px;
+      background: #2d3840;
+      border: 1px solid #11181b;
+      box-shadow: inset 0 -2px 0 rgba(0,0,0,.35);
+    }
+    .hp-seg.full {
+      background: var(--red);
+      border-color: #ff9588;
+    }
+    .hp-seg.low.full { animation: danger .62s steps(2,end) infinite; }
+
+    .roundline {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .round-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      color: #f0e6c2;
+      font-size: .82rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+    .state-pill {
+      border: 1px solid #6ca8d8;
+      border-radius: 4px;
+      background: #2f4d67;
+      color: #d9f0ff;
+      padding: 4px 6px;
+      white-space: nowrap;
+    }
+    .bullets {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 5px;
+      min-height: 28px;
+    }
+    .bullet {
+      display: grid;
+      place-items: center;
+      height: 28px;
+      border: 2px solid #5b584f;
+      border-radius: 6px;
+      background: #272923;
+      color: #c8bf99;
+      font-family: Consolas, "Courier New", monospace;
+      font-weight: 900;
+      box-shadow: inset 0 -3px 0 rgba(0,0,0,.3);
+    }
+    .bullet.now { border-color: var(--gold); color: var(--gold); }
+    .bullet.spent { background: #171a18; border-color: #343b38; color: #727268; }
+    .bullet.live { background: #793431; border-color: #ff8b7d; color: #fff0d3; }
+    .bullet.blank { background: #244456; border-color: #82ceff; color: #dcf5ff; }
+
+    .stage {
+      position: relative;
+      overflow: hidden;
+      border: 3px solid #0b1115;
+      border-radius: 8px;
+      background: #83d4ff;
+      box-shadow: 0 0 0 2px #45525c, 0 12px 0 rgba(0,0,0,.25);
+      aspect-ratio: 16 / 10;
+      min-height: 230px;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: rgba(12, 18, 22, .46);
+      z-index: 4;
+    }
+    .hidden { display: none !important; }
+    .panel {
+      width: min(92vw, 540px);
+      border: 3px solid #ffe0a0;
+      border-radius: 8px;
+      background: rgba(31, 40, 45, .95);
+      box-shadow: 0 8px 0 rgba(0,0,0,.35);
+      padding: 18px;
+      text-align: center;
+    }
+    .panel h1, .panel h2 {
+      margin: 0 0 8px;
+      color: #fff4ca;
+      font-size: clamp(1.45rem, 7vw, 2.5rem);
+      letter-spacing: 0;
+      line-height: 1;
+      text-transform: uppercase;
+      text-shadow: 0 3px 0 #6a3a35, 0 5px 0 #0b0f12;
+    }
+    .panel p {
+      max-width: 36rem;
+      margin: 0 auto 14px;
+      color: #d9ddc8;
+      font-size: .95rem;
+      font-weight: 800;
+      line-height: 1.42;
+    }
+    .menu-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      width: min(100%, 380px);
+      margin: 0 auto;
+    }
+    .primary { background: #9b3f3b; border-color: #ff9a87; }
+    .secondary { background: #2f5f57; border-color: #8ee6c8; }
+
+    .controls {
+      display: grid;
+      gap: 8px;
+    }
+    .turn-line {
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: #fff4cf;
+      font-size: .92rem;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+    .peek {
+      border: 1px solid #557181;
+      border-radius: 4px;
+      background: #1f333e;
+      color: #d7f2ff;
+      font-size: .78rem;
+      padding: 5px 6px;
+      white-space: nowrap;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .shoot-enemy { background: #763636; border-color: #f07d71; }
+    .shoot-self { background: #33506a; border-color: #7fc5ff; }
+    .hand {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .card-button {
+      min-height: 78px;
+      border-color: #6a655a;
+      background: #2d3034;
+      color: #fff0c7;
+      padding: 8px;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+    }
+    .card-button strong {
+      display: block;
+      margin-bottom: 5px;
+      font-size: .94rem;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+    .card-button span {
+      display: block;
+      color: #d9d2b5;
+      font-size: .75rem;
+      font-weight: 800;
+      line-height: 1.18;
+    }
+    .card-button::after {
+      content: "";
+      position: absolute;
+      right: 8px;
+      top: 8px;
+      width: 18px;
+      height: 18px;
+      background: var(--tone, var(--gold));
+      box-shadow: 0 0 0 2px rgba(0,0,0,.28), 0 0 12px var(--tone, var(--gold));
+    }
+    .card-scope { --tone: var(--blue); }
+    .card-beer { --tone: var(--green); }
+    .card-knife { --tone: #f2f0dc; }
+    .card-cuffs { --tone: var(--violet); }
+    .card-selected { border-color: var(--gold); background: #4b3d29; }
+    .empty {
+      grid-column: 1 / -1;
+      min-height: 54px;
+      display: grid;
+      place-items: center;
+      border: 2px dashed #526166;
+      border-radius: 8px;
+      color: #aeb8b2;
+      font-size: .86rem;
+      font-weight: 800;
+      text-align: center;
+      padding: 12px;
+    }
+    .log {
+      min-height: 68px;
+      max-height: 98px;
+      overflow: hidden;
+      border: 2px solid #303d41;
+      border-radius: 8px;
+      background: #11181c;
+      padding: 8px;
+      color: #dce4d2;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: .76rem;
+      line-height: 1.25;
+    }
+    .flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: #fff6b8;
+      opacity: 0;
+      z-index: 50;
+    }
+    .flash.on { animation: flash .18s steps(2,end); }
+    body.shake .app { animation: shake .32s steps(2,end); }
+
+    @keyframes flash {
+      0% { opacity: .92; }
+      45% { opacity: .55; }
+      100% { opacity: 0; }
+    }
+    @keyframes shake {
+      0% { transform: translate(0,0); }
+      12% { transform: translate(-8px,5px); }
+      24% { transform: translate(7px,-5px); }
+      36% { transform: translate(-6px,-3px); }
+      48% { transform: translate(5px,4px); }
+      72% { transform: translate(3px,-2px); }
+      100% { transform: translate(0,0); }
+    }
+    @keyframes danger {
+      0%,100% { filter: brightness(.85); }
+      50% { filter: brightness(1.35); }
+    }
+
+    @media (min-width: 720px) {
+      .app {
+        grid-template-columns: minmax(0, 1fr) 340px;
+        grid-template-rows: auto auto 1fr;
+        align-items: start;
+        padding: 16px;
+      }
+      .topbar, .hud { grid-column: 1 / -1; }
+      .stage { min-height: 430px; }
+      .controls {
+        align-self: stretch;
+        min-height: 430px;
+        grid-template-rows: auto auto auto 1fr;
+      }
+      .roundline {
+        grid-template-columns: 250px 1fr;
+        align-items: center;
+      }
+      .hand { grid-template-columns: 1fr; }
+      .log { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="flash" id="flash" aria-hidden="true"></div>
+
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <strong>Meadow Roulette</strong>
+        <span>Duel i magiczny sklep na łące</span>
+      </div>
+      <button class="mute" id="muteBtn" type="button" aria-pressed="false">Mute Off</button>
+    </header>
+
+    <section class="hud" aria-label="Stan pojedynku">
+      <div class="fighters">
+        <article class="fighter">
+          <div class="fighter-head">
+            <span id="playerName">Ty</span>
+            <span class="tags" id="playerTags"></span>
+          </div>
+          <div class="hp" id="playerHp"></div>
+        </article>
+        <article class="fighter">
+          <div class="fighter-head">
+            <span id="opponentName">AI</span>
+            <span class="tags" id="opponentTags"></span>
+          </div>
+          <div class="hp" id="opponentHp"></div>
+        </article>
+      </div>
+
+      <div class="roundline">
+        <div class="round-meta">
+          <span id="roundLabel">Runda 0</span>
+          <span class="state-pill" id="statePill">START_SCREEN</span>
+        </div>
+        <div class="bullets" id="bulletTrack"></div>
+      </div>
+    </section>
+
+    <section class="stage" aria-label="Scena gry">
+      <canvas id="gameCanvas" width="384" height="240"></canvas>
+
+      <div class="overlay" id="startScreen">
+        <div class="panel">
+          <h1>Meadow Roulette</h1>
+          <p>Wybierz pojedynek z botem albo lokalny multiplayer na jednym telefonie.</p>
+          <div class="menu-actions">
+            <button class="primary" id="botBtn" type="button">Bot</button>
+            <button class="secondary" id="localBtn" type="button">Multiplayer 1 telefon</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="gameOverScreen">
+        <div class="panel">
+          <h2 id="gameOverTitle">Koniec</h2>
+          <p id="gameOverText">Łąka milknie.</p>
+          <button class="primary" id="restartBtn" type="button">Rewanż</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="Sterowanie">
+      <div class="turn-line">
+        <span id="turnLine">Gotowy?</span>
+        <span class="peek" id="peekLabel">Nabój: ?</span>
+      </div>
+      <div class="actions" id="actions"></div>
+      <div class="hand" id="hand"></div>
+      <div class="log" id="log" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STATES = Object.freeze({
+        START_SCREEN: "START_SCREEN",
+        CARD_SELECTION: "CARD_SELECTION",
+        PLAYER_TURN: "PLAYER_TURN",
+        AI_TURN: "AI_TURN",
+        GAME_OVER: "GAME_OVER"
+      });
+
+      const HP_MAX = 7;
+      const MAG_SIZE = 8;
+      const CARD_DECK = ["scope", "scope", "beer", "beer", "knife", "knife", "cuffs", "cuffs"];
+      const CARD_LIBRARY = {
+        scope: { name: "Lupa", short: "Nabój", desc: "Podejrzyj obecny nabój.", tone: "#75cfff" },
+        beer: { name: "Piwo", short: "+2 HP", desc: "Leczy 2 HP, maks. 7.", tone: "#71df7e" },
+        knife: { name: "Nóż", short: "2 DMG", desc: "Następny ostry strzał bije za 2.", tone: "#f2f0dc" },
+        cuffs: { name: "Kajdanki", short: "Skip", desc: "Pomiń turę przeciwnika.", tone: "#b78bff" }
+      };
+
+      const els = {
+        canvas: document.getElementById("gameCanvas"),
+        flash: document.getElementById("flash"),
+        startScreen: document.getElementById("startScreen"),
+        gameOverScreen: document.getElementById("gameOverScreen"),
+        gameOverTitle: document.getElementById("gameOverTitle"),
+        gameOverText: document.getElementById("gameOverText"),
+        botBtn: document.getElementById("botBtn"),
+        localBtn: document.getElementById("localBtn"),
+        restartBtn: document.getElementById("restartBtn"),
+        muteBtn: document.getElementById("muteBtn"),
+        playerName: document.getElementById("playerName"),
+        opponentName: document.getElementById("opponentName"),
+        playerHp: document.getElementById("playerHp"),
+        opponentHp: document.getElementById("opponentHp"),
+        playerTags: document.getElementById("playerTags"),
+        opponentTags: document.getElementById("opponentTags"),
+        roundLabel: document.getElementById("roundLabel"),
+        statePill: document.getElementById("statePill"),
+        bulletTrack: document.getElementById("bulletTrack"),
+        turnLine: document.getElementById("turnLine"),
+        peekLabel: document.getElementById("peekLabel"),
+        actions: document.getElementById("actions"),
+        hand: document.getElementById("hand"),
+        log: document.getElementById("log")
+      };
+
+      const ctx = els.canvas.getContext("2d", { alpha: false });
+      ctx.imageSmoothingEnabled = false;
+
+      let cardId = 1;
+      let aiTimer = 0;
+
+      const game = {
+        mode: "bot",
+        state: STATES.START_SCREEN,
+        round: 0,
+        magazine: [],
+        chamber: 0,
+        liveCount: 0,
+        blankCount: 0,
+        spentLive: 0,
+        spentBlank: 0,
+        pendingTurn: "player",
+        selectionActor: "player",
+        selectionPool: [],
+        selectedCards: [],
+        skipNextAi: false,
+        skipNextPlayer: false,
+        busy: false,
+        shake: 0,
+        screenFlash: 0,
+        logs: ["Witaj na łące."],
+        particles: [],
+        cardPops: [],
+        projectiles: [],
+        player: makeFighter("player", "Ty"),
+        ai: makeFighter("ai", "AI")
+      };
+
+      const grass = Array.from({ length: 120 }, (_, i) => ({
+        x: (i * 37 + 11) % 384,
+        y: 158 + ((i * 19) % 77),
+        h: 3 + ((i * 7) % 8),
+        c: i % 3
+      }));
+
+      const flowers = Array.from({ length: 36 }, (_, i) => ({
+        x: (i * 61 + 29) % 384,
+        y: 170 + ((i * 43) % 62),
+        c: i % 4
+      }));
+
+      const clouds = [
+        { x: 14, y: 22, speed: .010, scale: 1 },
+        { x: 158, y: 38, speed: .007, scale: 2 },
+        { x: 290, y: 18, speed: .012, scale: 1 }
+      ];
+
+      const AudioKit = {
+        ctx: null,
+        master: null,
+        musicGain: null,
+        musicTimer: null,
+        muted: false,
+        step: 0,
+
+        unlock() {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContext) return;
+          if (!this.ctx) {
+            this.ctx = new AudioContext();
+            this.master = this.ctx.createGain();
+            this.master.gain.value = this.muted ? 0 : .42;
+            this.master.connect(this.ctx.destination);
+            this.musicGain = this.ctx.createGain();
+            this.musicGain.gain.value = .17;
+            this.musicGain.connect(this.master);
+            this.startMusic();
+          }
+          if (this.ctx.state === "suspended") this.ctx.resume();
+        },
+
+        setMuted(value) {
+          this.muted = value;
+          els.muteBtn.textContent = value ? "Mute On" : "Mute Off";
+          els.muteBtn.setAttribute("aria-pressed", String(value));
+          if (this.master && this.ctx) {
+            this.master.gain.cancelScheduledValues(this.ctx.currentTime);
+            this.master.gain.setTargetAtTime(value ? 0 : .42, this.ctx.currentTime, .015);
+          }
+        },
+
+        tone(freq, duration, type = "square", gain = .06, delay = 0, dest = null) {
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const amp = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          amp.gain.setValueAtTime(0, now);
+          amp.gain.linearRampToValueAtTime(gain, now + .008);
+          amp.gain.exponentialRampToValueAtTime(.0001, now + duration);
+          osc.connect(amp);
+          amp.connect(dest || this.master);
+          osc.start(now);
+          osc.stop(now + duration + .02);
+        },
+
+        noise(duration, gain = .08, delay = 0, filterFreq = 900) {
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime + delay;
+          const length = Math.max(1, Math.floor(this.ctx.sampleRate * duration));
+          const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+          const src = this.ctx.createBufferSource();
+          const filter = this.ctx.createBiquadFilter();
+          const amp = this.ctx.createGain();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(filterFreq, now);
+          filter.Q.value = .9;
+          amp.gain.setValueAtTime(gain, now);
+          amp.gain.exponentialRampToValueAtTime(.0001, now + duration);
+          src.buffer = buffer;
+          src.connect(filter);
+          filter.connect(amp);
+          amp.connect(this.master);
+          src.start(now);
+          src.stop(now + duration + .01);
+        },
+
+        click() {
+          this.tone(840, .035, "square", .055);
+          this.tone(420, .04, "square", .025, .025);
+        },
+
+        drum() {
+          this.noise(.4, .06, 0, 520);
+          for (let i = 0; i < 6; i += 1) this.tone(160 + i * 36, .045, "sawtooth", .035, i * .055);
+        },
+
+        shotLive() {
+          this.noise(.45, .35, 0, 180);
+          this.tone(76, .22, "sawtooth", .25);
+          this.tone(43, .18, "square", .18, .012);
+        },
+
+        shotBlank() {
+          this.tone(1040, .035, "square", .08);
+          this.tone(620, .06, "triangle", .05, .045);
+          this.noise(.08, .025, .02, 2400);
+        },
+
+        heal() {
+          [523, 659, 784, 1046].forEach((note, i) => this.tone(note, .11, "square", .055, i * .055));
+        },
+
+        startMusic() {
+          if (!this.ctx || this.musicTimer) return;
+          const bass = [196, null, 220, null, 174, null, 196, null, 147, null, 196, null, 220, null, 247, null];
+          const lead = [392, 440, 494, 440, 392, 330, 349, 392, 294, 330, 392, 330, 349, 392, 440, 392];
+          this.musicTimer = window.setInterval(() => {
+            if (!this.ctx || this.muted || game.state === STATES.START_SCREEN) {
+              this.step += 1;
+              return;
+            }
+            const i = this.step % bass.length;
+            if (bass[i]) this.tone(bass[i], .18, "triangle", .035, 0, this.musicGain);
+            if (i % 2 === 0) this.tone(lead[i], .12, "square", .018, .02, this.musicGain);
+            this.step += 1;
+          }, 245);
+        }
+      };
+
+      function makeFighter(id, name) {
+        return {
+          id,
+          name,
+          hp: HP_MAX,
+          hand: [],
+          knife: false,
+          knownBullet: null,
+          hurtUntil: 0,
+          recoilUntil: 0,
+          recoilDir: 0
+        };
+      }
+
+      function actorById(id) {
+        return id === "ai" ? game.ai : game.player;
+      }
+
+      function opponentOf(id) {
+        return id === "player" ? "ai" : "player";
+      }
+
+      function activeActorId() {
+        if (game.state === STATES.PLAYER_TURN) return "player";
+        if (game.state === STATES.AI_TURN) return "ai";
+        return null;
+      }
+
+      function createCard(key) {
+        return { id: cardId += 1, key };
+      }
+
+      function shuffle(items) {
+        const copy = items.slice();
+        for (let i = copy.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+      }
+
+      function currentBullet() {
+        return game.magazine[game.chamber] || null;
+      }
+
+      function bulletName(bullet) {
+        return bullet === "live" ? "OSTRY" : "ŚLEPY";
+      }
+
+      function remainingInfo() {
+        const live = Math.max(0, game.liveCount - game.spentLive);
+        const blank = Math.max(0, game.blankCount - game.spentBlank);
+        const total = Math.max(1, live + blank);
+        return {
+          live,
+          blank,
+          total,
+          liveChance: live / total,
+          blankChance: blank / total
+        };
+      }
+
+      function logLine(text) {
+        game.logs.unshift(text);
+        game.logs = game.logs.slice(0, 7);
+        renderLog();
+      }
+
+      function beginDuel(mode) {
+        clearTimeout(aiTimer);
+        cardId = 1;
+        game.mode = mode;
+        game.state = STATES.CARD_SELECTION;
+        game.round = 0;
+        game.pendingTurn = "player";
+        game.selectionActor = "player";
+        game.skipNextAi = false;
+        game.skipNextPlayer = false;
+        game.busy = false;
+        game.shake = 0;
+        game.screenFlash = 0;
+        game.logs = ["Duel startuje. Sklepik z kartami otwarty."];
+        game.particles = [];
+        game.cardPops = [];
+        game.projectiles = [];
+        game.player = makeFighter("player", mode === "local" ? "Gracz 1" : "Ty");
+        game.ai = makeFighter("ai", mode === "local" ? "Gracz 2" : "AI");
+        els.startScreen.classList.add("hidden");
+        els.gameOverScreen.classList.add("hidden");
+        prepareCardSelection("Wybierz 4 karty u łąkowego handlarza.");
+      }
+
+      function prepareCardSelection(message) {
+        game.round += 1;
+        reloadMagazine();
+        game.state = STATES.CARD_SELECTION;
+        game.busy = false;
+        game.selectionActor = "player";
+        game.selectionPool = shuffle(CARD_DECK).map(createCard);
+        game.selectedCards = [];
+        game.player.hand = [];
+        game.ai.hand = [];
+        game.player.knownBullet = null;
+        game.ai.knownBullet = null;
+        if (game.mode === "bot") game.ai.hand = shuffle(CARD_DECK).slice(0, 4).map(createCard);
+        logLine(message);
+        renderAll();
+      }
+
+      function reloadMagazine() {
+        const live = 3 + Math.floor(Math.random() * 3);
+        const blank = MAG_SIZE - live;
+        game.liveCount = live;
+        game.blankCount = blank;
+        game.spentLive = 0;
+        game.spentBlank = 0;
+        game.magazine = shuffle([
+          ...Array.from({ length: live }, () => "live"),
+          ...Array.from({ length: blank }, () => "blank")
+        ]);
+        game.chamber = 0;
+        AudioKit.drum();
+        logLine(`Runda ${game.round}: ${live} ostre, ${blank} ślepe.`);
+      }
+
+      function selectCard(cardIdToSelect) {
+        if (game.state !== STATES.CARD_SELECTION || game.busy) return;
+        if (game.selectedCards.length >= 4) return;
+        const card = game.selectionPool.find((item) => item.id === cardIdToSelect);
+        if (!card || game.selectedCards.some((item) => item.id === card.id)) return;
+        AudioKit.click();
+        game.selectedCards.push(card);
+        addCardPop("shop", CARD_LIBRARY[card.key].name, CARD_LIBRARY[card.key].tone);
+        renderControls();
+      }
+
+      function confirmSelection() {
+        if (game.state !== STATES.CARD_SELECTION || game.selectedCards.length !== 4) return;
+        AudioKit.click();
+        const selected = game.selectedCards.map((card) => ({ ...card }));
+
+        if (game.mode === "local" && game.selectionActor === "player") {
+          game.player.hand = selected;
+          game.selectionActor = "ai";
+          game.selectionPool = shuffle(CARD_DECK).map(createCard);
+          game.selectedCards = [];
+          logLine("Przekaż telefon Graczowi 2. Teraz on wybiera karty.");
+          renderAll();
+          return;
+        }
+
+        if (game.mode === "local") {
+          game.ai.hand = selected;
+          logLine("Obaj gracze mają karty. Pojedynek wraca na stół.");
+        } else {
+          game.player.hand = selected;
+        }
+
+        advanceTurn(game.pendingTurn || "player");
+      }
+
+      function canUseCard(actor, key) {
+        if (game.busy) return false;
+        if (key === "beer") return actor.hp < HP_MAX;
+        if (key === "knife") return !actor.knife;
+        if (key === "scope") return currentBullet() !== null && actor.knownBullet === null;
+        if (key === "cuffs") return actor.id === "player" ? !game.skipNextAi : !game.skipNextPlayer;
+        return true;
+      }
+
+      function useActiveCard(index) {
+        const activeId = activeActorId();
+        const actor = actorById(activeId);
+        if (!activeId || game.busy) return;
+        const card = actor.hand[index];
+        if (!card || !canUseCard(actor, card.key)) return;
+        useCard(actor, index);
+      }
+
+      function useCard(actor, index) {
+        const card = actor.hand.splice(index, 1)[0];
+        if (!card) return;
+        const meta = CARD_LIBRARY[card.key];
+        game.busy = true;
+        AudioKit.click();
+        addCardPop(actor.id, meta.name, meta.tone);
+
+        if (card.key === "scope") {
+          actor.knownBullet = currentBullet();
+          logLine(`${actor.name} podgląda nabój: ${bulletName(actor.knownBullet)}.`);
+        }
+
+        if (card.key === "beer") {
+          const before = actor.hp;
+          actor.hp = clamp(actor.hp + 2, 0, HP_MAX);
+          AudioKit.heal();
+          logLine(`${actor.name} leczy ${actor.hp - before} HP.`);
+        }
+
+        if (card.key === "knife") {
+          actor.knife = true;
+          logLine(`${actor.name} przygotowuje nóż. Następny ostry strzał zada 2.`);
+        }
+
+        if (card.key === "cuffs") {
+          if (actor.id === "player") {
+            game.skipNextAi = true;
+            logLine(game.mode === "local" ? "Gracz 2 straci następną turę." : "AI straci następną turę.");
+          } else {
+            game.skipNextPlayer = true;
+            logLine(game.mode === "local" ? "Gracz 1 straci następną turę." : "Tracisz następną turę.");
+          }
+        }
+
+        renderAll();
+        window.setTimeout(() => {
+          game.busy = false;
+          renderAll();
+          if (game.mode === "bot" && game.state === STATES.AI_TURN) scheduleAiTurn(360);
+        }, actor.id === "ai" ? 520 : 320);
+      }
+
+      function playerShoot(targetId) {
+        const shooterId = activeActorId();
+        if (!shooterId || game.busy) return;
+        if (game.mode === "bot" && shooterId === "ai") return;
+        shoot(actorById(shooterId), actorById(targetId));
+      }
+
+      function shoot(shooter, target) {
+        const bullet = currentBullet();
+        if (!bullet) {
+          prepareCardSelection("Bębenek pusty. Przeładowanie.");
+          return;
+        }
+
+        game.busy = true;
+        const now = performance.now();
+        const hadKnife = shooter.knife;
+        const selfShot = shooter.id === target.id;
+        const isLive = bullet === "live";
+        const damage = isLive ? (hadKnife ? 2 : 1) : 0;
+        let nextTurn = shooter.id === "player" ? "ai" : "player";
+        if (!isLive && selfShot) nextTurn = shooter.id;
+
+        shooter.knife = false;
+        game.player.knownBullet = null;
+        game.ai.knownBullet = null;
+        game.chamber += 1;
+        if (isLive) game.spentLive += 1;
+        else game.spentBlank += 1;
+        shooter.recoilUntil = now + 420;
+        shooter.recoilDir = shooter.id === "player" ? -1 : 1;
+
+        if (isLive) {
+          AudioKit.shotLive();
+          triggerMuzzleFlash();
+          if (!selfShot) addProjectile(shooter.id, target.id);
+          window.setTimeout(() => {
+            target.hp = clamp(target.hp - damage, 0, HP_MAX);
+            target.hurtUntil = performance.now() + 720;
+            target.recoilUntil = performance.now() + 560;
+            target.recoilDir = target.id === "player" ? -1 : 1;
+            spawnParticles(target.id === "player" ? 104 : 284, 132, "#f15b56", 32, 1.7);
+            const targetName = selfShot ? "w siebie" : `w ${target.name}`;
+            logLine(`${shooter.name} strzela ${targetName}: OSTRY, ${damage} obrażenia.`);
+            renderAll();
+            if (checkGameOver()) return;
+            finishShot(nextTurn);
+          }, selfShot ? 130 : 250);
+        } else {
+          AudioKit.shotBlank();
+          if (hadKnife && selfShot) logLine(`${shooter.name} strzela w siebie ślepakiem. Nóż przepada.`);
+          else logLine(`${shooter.name} strzela ${selfShot ? "w siebie" : `w ${target.name}`}: metaliczny klik.`);
+          renderAll();
+          window.setTimeout(() => finishShot(nextTurn), 470);
+        }
+      }
+
+      function finishShot(nextTurn) {
+        if (game.state === STATES.GAME_OVER) return;
+        if (game.chamber >= MAG_SIZE) {
+          game.pendingTurn = nextTurn;
+          prepareCardSelection("Magazynek pusty. Nowe naboje i nowy sklep kart.");
+          return;
+        }
+        advanceTurn(nextTurn);
+      }
+
+      function advanceTurn(nextTurn) {
+        if (game.state === STATES.GAME_OVER) return;
+
+        if (nextTurn === "ai" && game.skipNextAi) {
+          game.skipNextAi = false;
+          game.state = STATES.PLAYER_TURN;
+          game.busy = false;
+          logLine(game.mode === "local" ? "Gracz 2 pomija turę." : "AI pomija turę.");
+          renderAll();
+          return;
+        }
+
+        if (nextTurn === "player" && game.skipNextPlayer) {
+          game.skipNextPlayer = false;
+          game.state = STATES.AI_TURN;
+          game.busy = false;
+          logLine(game.mode === "local" ? "Gracz 1 pomija turę." : "Tracisz turę.");
+          renderAll();
+          if (game.mode === "bot") scheduleAiTurn(700);
+          return;
+        }
+
+        game.state = nextTurn === "ai" ? STATES.AI_TURN : STATES.PLAYER_TURN;
+        game.busy = false;
+        if (game.mode === "local") {
+          logLine(game.state === STATES.AI_TURN ? "Tura Gracza 2. Przekaż telefon." : "Tura Gracza 1. Przekaż telefon.");
+        } else {
+          logLine(game.state === STATES.AI_TURN ? "Tura AI." : "Twoja tura.");
+        }
+        renderAll();
+        if (game.mode === "bot" && game.state === STATES.AI_TURN) scheduleAiTurn(650);
+      }
+
+      function scheduleAiTurn(delay) {
+        clearTimeout(aiTimer);
+        aiTimer = window.setTimeout(runAiTurn, delay);
+      }
+
+      function runAiTurn() {
+        if (game.mode !== "bot" || game.state !== STATES.AI_TURN || game.busy) return;
+        const ai = game.ai;
+        const info = remainingInfo();
+        const beerIndex = ai.hand.findIndex((card) => card.key === "beer");
+        const scopeIndex = ai.hand.findIndex((card) => card.key === "scope");
+        const knifeIndex = ai.hand.findIndex((card) => card.key === "knife");
+        const cuffsIndex = ai.hand.findIndex((card) => card.key === "cuffs");
+        const hasBeer = beerIndex >= 0 && canUseCard(ai, "beer");
+        const hasScope = scopeIndex >= 0 && canUseCard(ai, "scope");
+        const hasKnife = knifeIndex >= 0 && canUseCard(ai, "knife");
+        const hasCuffs = cuffsIndex >= 0 && canUseCard(ai, "cuffs");
+        const canKillPlayer = game.player.hp <= (ai.knife ? 2 : 1);
+        const playerCanKillAi = game.player.knife && ai.hp <= 2;
+
+        if (hasBeer && (ai.hp <= 3 || (ai.hp <= 5 && info.liveChance >= .52) || (playerCanKillAi && ai.hp < HP_MAX))) {
+          logLine("AI wybiera leczenie, bo ryzyko ostrego naboju jest wysokie.");
+          useCard(ai, beerIndex);
+          return;
+        }
+
+        if (ai.knownBullet === null && hasScope) {
+          const swingTurn = canKillPlayer || ai.hp <= 3 || hasKnife || Math.abs(info.liveChance - .5) < .18;
+          const badGuessCost = info.liveChance > .38 && info.liveChance < .72;
+          if (swingTurn || badGuessCost) {
+            logLine("AI używa lupy, żeby nie zgadywać obecnego naboju.");
+            useCard(ai, scopeIndex);
+            return;
+          }
+        }
+
+        if (ai.knownBullet === "live" && hasKnife && (game.player.hp > 1 || canKillPlayer)) {
+          logLine("AI potwierdziło ostry nabój i wzmacnia strzał nożem.");
+          useCard(ai, knifeIndex);
+          return;
+        }
+
+        if (hasCuffs) {
+          const lockTempo = ai.knownBullet === "live" || info.liveChance >= .62 || game.player.hp <= 3 || playerCanKillAi;
+          if (lockTempo) {
+            logLine("AI używa kajdanek, żeby zachować przewagę tury.");
+            useCard(ai, cuffsIndex);
+            return;
+          }
+        }
+
+        if (ai.knownBullet === "blank") {
+          logLine("AI zna ślepy nabój i strzela w siebie, żeby zatrzymać turę.");
+          shoot(ai, ai);
+          return;
+        }
+
+        if (ai.knownBullet === "live") {
+          shoot(ai, game.player);
+          return;
+        }
+
+        if (hasBeer && ai.hp <= 5 && info.liveChance >= .65) {
+          logLine("AI jeszcze podbija HP przed ryzykownym strzałem.");
+          useCard(ai, beerIndex);
+          return;
+        }
+
+        if (info.blankChance >= .68 && ai.hp > 2) {
+          logLine("AI liczy naboje i ryzykuje strzał w siebie po turę.");
+          shoot(ai, ai);
+          return;
+        }
+
+        if (info.liveChance >= .5 || game.player.hp <= ai.hp || ai.hp <= 2) {
+          shoot(ai, game.player);
+          return;
+        }
+
+        if (info.blankChance >= .56 && ai.hp > 3) {
+          logLine("AI widzi lekką przewagę ślepaków i próbuje zachować turę.");
+          shoot(ai, ai);
+          return;
+        }
+
+        shoot(ai, game.player);
+      }
+
+      function checkGameOver() {
+        if (game.player.hp > 0 && game.ai.hp > 0) return false;
+        game.state = STATES.GAME_OVER;
+        game.busy = false;
+        clearTimeout(aiTimer);
+        const playerWon = game.player.hp > 0;
+        if (game.mode === "local") {
+          els.gameOverTitle.textContent = playerWon ? "Wygrywa Gracz 1" : "Wygrywa Gracz 2";
+          els.gameOverText.textContent = playerWon ? "Gracz 1 zostaje przy straganie jako zwycięzca." : "Gracz 2 przejmuje łąkę i magiczne karty.";
+        } else {
+          els.gameOverTitle.textContent = playerWon ? "Wygrywasz" : "Przegrywasz";
+          els.gameOverText.textContent = playerWon ? "AI osuwa się na krześle, a sklepik znów świeci spokojnie." : "Stolik zostaje, wiatr też, tylko szczęście poszło gdzie indziej.";
+        }
+        els.gameOverScreen.classList.remove("hidden");
+        logLine(playerWon ? "Koniec gry: wygrywa lewa strona." : "Koniec gry: wygrywa prawa strona.");
+        renderAll();
+        return true;
+      }
+
+      function triggerMuzzleFlash() {
+        game.shake = 10;
+        game.screenFlash = 1;
+        els.flash.classList.remove("on");
+        void els.flash.offsetWidth;
+        els.flash.classList.add("on");
+        document.body.classList.remove("shake");
+        void document.body.offsetWidth;
+        document.body.classList.add("shake");
+        window.setTimeout(() => document.body.classList.remove("shake"), 340);
+      }
+
+      function addProjectile(fromId, toId) {
+        const from = muzzlePoint(fromId);
+        const to = hitPoint(toId);
+        game.projectiles.push({
+          x1: from.x,
+          y1: from.y,
+          x2: to.x,
+          y2: to.y,
+          started: performance.now(),
+          duration: 260
+        });
+        spawnParticles(from.x, from.y, "#fff4a8", 16, 1.2);
+      }
+
+      function muzzlePoint(id) {
+        return id === "player" ? { x: 126, y: 154 } : { x: 258, y: 154 };
+      }
+
+      function hitPoint(id) {
+        return id === "player" ? { x: 96, y: 139 } : { x: 288, y: 139 };
+      }
+
+      function addCardPop(actorId, label, color) {
+        const pos = actorId === "shop" ? { x: 196, y: 106 } : actorId === "player" ? { x: 105, y: 116 } : { x: 282, y: 116 };
+        game.cardPops.push({
+          x: pos.x,
+          y: pos.y,
+          label,
+          color,
+          life: 48,
+          maxLife: 48
+        });
+        spawnParticles(pos.x, pos.y, color, 22, 1.1);
+      }
+
+      function spawnParticles(x, y, color, count, speed) {
+        for (let i = 0; i < count; i += 1) {
+          const angle = Math.random() * Math.PI * 2;
+          const power = speed * (.35 + Math.random() * 1.2);
+          game.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * power,
+            vy: Math.sin(angle) * power - .45,
+            life: 24 + Math.floor(Math.random() * 18),
+            maxLife: 42,
+            size: 1 + Math.floor(Math.random() * 3),
+            color
+          });
+        }
+      }
+
+      function renderAll() {
+        renderHud();
+        renderControls();
+        renderLog();
+      }
+
+      function renderHp(container, hp) {
+        container.innerHTML = "";
+        for (let i = 0; i < HP_MAX; i += 1) {
+          const seg = document.createElement("span");
+          seg.className = `hp-seg${i < hp ? " full" : ""}${hp < 4 && i < hp ? " low" : ""}`;
+          container.appendChild(seg);
+        }
+      }
+
+      function renderTags(container, actor, skipNext) {
+        container.innerHTML = "";
+        const tags = [];
+        if (actor.knife) tags.push("Nóż");
+        if (skipNext) tags.push("Kajdanki");
+        if (actor.knownBullet) tags.push("Lupa");
+        tags.forEach((text) => {
+          const tag = document.createElement("span");
+          tag.className = "tag";
+          tag.textContent = text;
+          container.appendChild(tag);
+        });
+      }
+
+      function renderHud() {
+        els.playerName.textContent = game.mode === "local" ? "Gracz 1" : "Ty";
+        els.opponentName.textContent = game.mode === "local" ? "Gracz 2" : "AI";
+        renderHp(els.playerHp, game.player.hp);
+        renderHp(els.opponentHp, game.ai.hp);
+        renderTags(els.playerTags, game.player, game.skipNextAi);
+        renderTags(els.opponentTags, game.ai, game.skipNextPlayer);
+        els.roundLabel.textContent = `Runda ${game.round}`;
+        els.statePill.textContent = game.state;
+
+        const viewer = game.state === STATES.AI_TURN && game.mode === "local" ? game.ai : game.player;
+        els.bulletTrack.innerHTML = "";
+        for (let i = 0; i < MAG_SIZE; i += 1) {
+          const cell = document.createElement("span");
+          cell.className = "bullet";
+          let text = "?";
+          if (i < game.chamber) {
+            cell.classList.add("spent");
+            text = "x";
+          } else if (i === game.chamber && viewer.knownBullet) {
+            cell.classList.add(viewer.knownBullet === "live" ? "live" : "blank");
+            text = viewer.knownBullet === "live" ? "!" : "o";
+          } else if (i === game.chamber && game.state !== STATES.START_SCREEN) {
+            cell.classList.add("now");
+          }
+          cell.textContent = text;
+          els.bulletTrack.appendChild(cell);
+        }
+      }
+
+      function renderControls() {
+        els.actions.innerHTML = "";
+        els.hand.innerHTML = "";
+
+        if (game.state === STATES.START_SCREEN) {
+          els.turnLine.textContent = "Wybierz tryb gry.";
+          els.peekLabel.textContent = "Nabój: ?";
+          els.actions.appendChild(disabledButton("Strzał"));
+          els.actions.appendChild(disabledButton("Karty"));
+          els.hand.appendChild(emptyHand("Menu startowe jest nad łąkowym sklepem."));
+          return;
+        }
+
+        if (game.state === STATES.CARD_SELECTION) {
+          const selector = actorById(game.selectionActor);
+          const info = remainingInfo();
+          els.turnLine.textContent = `${selector.name}: wybierz 4 magiczne karty (${game.selectedCards.length}/4).`;
+          els.peekLabel.textContent = `${info.live} ostre / ${info.blank} ślepe`;
+          const ready = document.createElement("button");
+          ready.type = "button";
+          ready.className = "primary";
+          ready.textContent = game.mode === "local" && game.selectionActor === "player" ? "Dalej: Gracz 2" : "Zatwierdź karty";
+          ready.disabled = game.selectedCards.length !== 4;
+          ready.addEventListener("click", confirmSelection);
+          els.actions.appendChild(ready);
+          els.actions.appendChild(disabledButton("Sklep kart"));
+
+          game.selectionPool.forEach((card) => {
+            const selected = game.selectedCards.some((item) => item.id === card.id);
+            els.hand.appendChild(cardButton(card, {
+              selected,
+              disabled: selected || game.selectedCards.length >= 4,
+              onClick: () => selectCard(card.id)
+            }));
+          });
+          return;
+        }
+
+        if (game.state === STATES.PLAYER_TURN || game.state === STATES.AI_TURN) {
+          const activeId = activeActorId();
+          const active = actorById(activeId);
+          const enemyId = opponentOf(activeId);
+          const enemy = actorById(enemyId);
+
+          if (game.mode === "bot" && activeId === "ai") {
+            els.turnLine.textContent = game.busy ? "AI wykonuje ruch..." : "AI patrzy na bębenek.";
+            els.peekLabel.textContent = "Nabój: ?";
+            els.actions.appendChild(disabledButton("Czekaj"));
+            els.actions.appendChild(disabledButton("AI Turn"));
+            els.hand.appendChild(emptyHand(`Twoje karty wrócą po ruchu AI. W ręce: ${game.player.hand.length}.`));
+            return;
+          }
+
+          els.turnLine.textContent = game.busy ? "Ruch w toku..." : `Tura: ${active.name}.`;
+          els.peekLabel.textContent = `Nabój: ${active.knownBullet ? bulletName(active.knownBullet) : "?"}`;
+
+          const shootEnemy = document.createElement("button");
+          shootEnemy.type = "button";
+          shootEnemy.className = "shoot-enemy";
+          shootEnemy.textContent = `Strzel w ${enemy.name}`;
+          shootEnemy.disabled = game.busy;
+          shootEnemy.addEventListener("click", () => playerShoot(enemyId));
+          els.actions.appendChild(shootEnemy);
+
+          const shootSelf = document.createElement("button");
+          shootSelf.type = "button";
+          shootSelf.className = "shoot-self";
+          shootSelf.textContent = "Strzel w siebie";
+          shootSelf.disabled = game.busy;
+          shootSelf.addEventListener("click", () => playerShoot(activeId));
+          els.actions.appendChild(shootSelf);
+
+          if (active.hand.length === 0) {
+            els.hand.appendChild(emptyHand("Brak kart w ręce."));
+          } else {
+            active.hand.forEach((card, index) => {
+              els.hand.appendChild(cardButton(card, {
+                disabled: !canUseCard(active, card.key),
+                onClick: () => useActiveCard(index)
+              }));
+            });
+          }
+          return;
+        }
+
+        if (game.state === STATES.GAME_OVER) {
+          els.turnLine.textContent = "Koniec pojedynku.";
+          els.peekLabel.textContent = "Nabój: -";
+          const restart = document.createElement("button");
+          restart.type = "button";
+          restart.className = "primary";
+          restart.textContent = "Rewanż";
+          restart.addEventListener("click", () => beginDuel(game.mode));
+          els.actions.appendChild(restart);
+          els.actions.appendChild(disabledButton("Game Over"));
+          els.hand.appendChild(emptyHand("Sklep zamyka stragan do następnego duelu."));
+        }
+      }
+
+      function disabledButton(text) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.disabled = true;
+        button.textContent = text;
+        return button;
+      }
+
+      function emptyHand(text) {
+        const div = document.createElement("div");
+        div.className = "empty";
+        div.textContent = text;
+        return div;
+      }
+
+      function cardButton(card, options) {
+        const meta = CARD_LIBRARY[card.key];
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `card-button card-${card.key}${options.selected ? " card-selected" : ""}`;
+        button.disabled = Boolean(options.disabled);
+        button.innerHTML = `<strong>${meta.name}</strong><span>${meta.short} · ${meta.desc}</span>`;
+        button.addEventListener("click", options.onClick);
+        return button;
+      }
+
+      function renderLog() {
+        els.log.innerHTML = "";
+        game.logs.slice(0, 6).forEach((line) => {
+          const item = document.createElement("div");
+          item.textContent = `> ${line}`;
+          els.log.appendChild(item);
+        });
+      }
+
+      function drawRect(x, y, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      }
+
+      function drawScene(now) {
+        updateEffects(now);
+        ctx.save();
+        if (game.shake > .2) {
+          ctx.translate(Math.round((Math.random() - .5) * game.shake), Math.round((Math.random() - .5) * game.shake));
+          game.shake *= .86;
+        } else {
+          game.shake = 0;
+        }
+
+        drawSky(now);
+        drawMeadow(now);
+        if (game.state === STATES.CARD_SELECTION || game.state === STATES.START_SCREEN) drawShop(now);
+        else drawDuel(now);
+        drawProjectiles(now);
+        drawParticles();
+        drawCardPops();
+
+        if (game.screenFlash > .01) {
+          ctx.fillStyle = `rgba(255, 248, 180, ${game.screenFlash * .58})`;
+          ctx.fillRect(0, 0, 384, 240);
+          game.screenFlash *= .78;
+        } else {
+          game.screenFlash = 0;
+        }
+
+        ctx.restore();
+        requestAnimationFrame(drawScene);
+      }
+
+      function drawSky(now) {
+        drawRect(0, 0, 384, 158, "#8dd7ff");
+        drawRect(0, 118, 384, 40, "#76c7e8");
+        drawRect(0, 0, 384, 14, "#aee8ff");
+        drawRect(309, 20, 24, 24, "#ffe38a");
+        drawRect(304, 30, 34, 7, "#ffd261");
+        drawRect(320, 15, 7, 34, "#ffd261");
+
+        clouds.forEach((cloud) => {
+          const x = ((cloud.x + now * cloud.speed) % 460) - 60;
+          drawCloud(x, cloud.y, cloud.scale);
+        });
+      }
+
+      function drawCloud(x, y, scale) {
+        const s = scale;
+        drawRect(x + 8 * s, y + 5 * s, 28 * s, 7 * s, "#ffffff");
+        drawRect(x + 2 * s, y + 10 * s, 46 * s, 9 * s, "#f4fbff");
+        drawRect(x + 14 * s, y, 14 * s, 9 * s, "#ffffff");
+        drawRect(x + 34 * s, y + 8 * s, 12 * s, 8 * s, "#d9edf7");
+        drawRect(x + 6 * s, y + 17 * s, 36 * s, 3 * s, "#c7deea");
+      }
+
+      function drawMeadow(now) {
+        drawRect(0, 148, 384, 92, "#5fc75d");
+        drawRect(0, 161, 384, 16, "#4cac4f");
+        drawRect(0, 210, 384, 30, "#377d42");
+        drawRect(0, 150, 384, 4, "rgba(255, 225, 130, .28)");
+
+        const wind = Math.sin(now / 560);
+        const palette = ["#d7e56c", "#2f8d44", "#8ddd63"];
+        grass.forEach((blade) => {
+          const lean = Math.round(wind * (1 + blade.c));
+          drawRect(blade.x, blade.y, 1, blade.h, palette[blade.c]);
+          drawRect(blade.x + lean, blade.y - 1, 1, 2, palette[blade.c]);
+        });
+
+        const flowerColors = ["#fff2a6", "#ff8ab3", "#aef1ff", "#f8fbff"];
+        flowers.forEach((flower) => {
+          const bob = Math.round(Math.sin(now / 500 + flower.x) * 1);
+          drawRect(flower.x, flower.y + bob, 2, 2, flowerColors[flower.c]);
+          drawRect(flower.x, flower.y + 2 + bob, 1, 5, "#2d7a3c");
+        });
+
+        for (let i = 0; i < 7; i += 1) {
+          const x = ((now * .018 + i * 78) % 460) - 40;
+          drawRect(x, 70 + i * 13, 16, 1, "rgba(255,255,255,.35)");
+          drawRect(x + 18, 70 + i * 13, 8, 1, "rgba(255,255,255,.25)");
+        }
+      }
+
+      function drawShop(now) {
+        drawRect(64, 190, 256, 14, "rgba(31, 28, 24, .28)");
+        drawRect(110, 87, 9, 82, "#6b3f2d");
+        drawRect(266, 87, 9, 82, "#6b3f2d");
+        drawRect(104, 161, 178, 16, "#8c5632");
+        drawRect(95, 176, 196, 16, "#6c3f2c");
+        drawRect(112, 190, 12, 36, "#4a2c22");
+        drawRect(260, 190, 12, 36, "#4a2c22");
+
+        drawRect(91, 78, 203, 12, "#f6d38e");
+        for (let i = 0; i < 7; i += 1) {
+          drawRect(94 + i * 28, 90, 28, 22, i % 2 === 0 ? "#c84545" : "#ffe0a0");
+          drawRect(94 + i * 28, 110, 28, 5, i % 2 === 0 ? "#913838" : "#d6ad72");
+        }
+        drawRect(86, 114, 214, 7, "#7a4930");
+        drawRect(101, 122, 184, 6, "#be7843");
+
+        drawRect(132, 145, 34, 42, "#3b3435");
+        drawRect(137, 151, 24, 30, "#f6e4a8");
+        drawRect(141, 158, 16, 8, "#75cfff");
+        drawRect(183, 142, 34, 44, "#3b3435");
+        drawRect(188, 148, 24, 32, "#f6e4a8");
+        drawRect(192, 156, 16, 8, "#b78bff");
+        drawRect(235, 145, 34, 42, "#3b3435");
+        drawRect(240, 151, 24, 30, "#f6e4a8");
+        drawRect(244, 158, 16, 8, "#71df7e");
+
+        const floatCards = [
+          { x: 145, y: 116, c: "#75cfff", p: 0 },
+          { x: 195, y: 107, c: "#f5bb4d", p: 1.7 },
+          { x: 244, y: 118, c: "#b78bff", p: 3.1 }
+        ];
+        floatCards.forEach((card) => {
+          const bob = Math.sin(now / 430 + card.p) * 5;
+          ctx.globalAlpha = .3;
+          drawRect(card.x - 11, card.y + bob - 5, 22, 28, card.c);
+          ctx.globalAlpha = 1;
+          drawRect(card.x - 8, card.y + bob, 16, 24, "#fff1bc");
+          drawRect(card.x - 5, card.y + bob + 4, 10, 8, card.c);
+          drawRect(card.x - 9, card.y + bob - 1, 18, 2, "#fff9db");
+        });
+
+        drawRect(72, 131, 30, 42, "#5d3a29");
+        drawRect(78, 113, 18, 20, "#f1b279");
+        drawRect(76, 108, 22, 8, "#4c3025");
+        drawRect(82, 121, 3, 3, "#15171a");
+        drawRect(92, 121, 3, 3, "#15171a");
+        drawRect(80, 135, 18, 30, "#2f7d6e");
+        drawRect(96, 145, 22, 5, "#f1b279");
+
+        const sparkleColors = ["#fff4a8", "#75cfff", "#ff8ab3"];
+        for (let i = 0; i < 12; i += 1) {
+          const x = 118 + ((i * 31 + Math.floor(now / 80)) % 156);
+          const y = 104 + ((i * 17) % 62);
+          if (Math.floor(now / 140 + i) % 3 === 0) drawRect(x, y, 2, 2, sparkleColors[i % 3]);
+        }
+      }
+
+      function drawDuel(now) {
+        drawFurniture();
+        drawCharacter(92, 120, game.player, false, now);
+        drawCharacter(292, 120, game.ai, true, now);
+        drawTable(now);
+      }
+
+      function drawFurniture() {
+        drawRect(62, 141, 52, 10, "#7a4930");
+        drawRect(66, 129, 10, 38, "#5a3325");
+        drawRect(102, 130, 10, 42, "#5a3325");
+        drawRect(70, 166, 9, 36, "#3b2521");
+        drawRect(101, 168, 8, 34, "#3b2521");
+        drawRect(270, 141, 52, 10, "#7a4930");
+        drawRect(272, 129, 10, 42, "#5a3325");
+        drawRect(308, 130, 10, 38, "#5a3325");
+        drawRect(275, 168, 8, 34, "#3b2521");
+        drawRect(306, 166, 9, 36, "#3b2521");
+      }
+
+      function drawTable(now) {
+        drawRect(145, 136, 94, 14, "#9b5f37");
+        drawRect(137, 149, 110, 12, "#7b472d");
+        drawRect(151, 161, 13, 49, "#4d2d24");
+        drawRect(220, 161, 13, 49, "#4d2d24");
+        drawRect(143, 133, 98, 5, "#c17b45");
+        drawRect(151, 145, 83, 2, "#e3a15b");
+        drawRect(178, 128, 42, 7, "#2b2e31");
+        drawRect(188, 121, 13, 12, "#4a4d50");
+        drawRect(200, 124, 12, 5, "#303236");
+        drawRect(216, 130, 18, 3, "#1b1d20");
+        if (Math.floor(now / 300) % 4 === 0) drawRect(194, 123, 4, 2, "#f5f3d6");
+        if (game.player.knife) drawKnife(123, 118, false);
+        if (game.ai.knife) drawKnife(263, 118, true);
+      }
+
+      function drawKnife(x, y, flip) {
+        drawRect(x, y, 12, 3, "#f2f0dc");
+        drawRect(x + (flip ? 11 : -4), y + 1, 5, 2, "#b0b7bb");
+        drawRect(x + (flip ? -6 : 12), y - 1, 7, 5, "#6d4230");
+      }
+
+      function drawCharacter(x, y, actor, flip, now) {
+        const breath = Math.round(Math.sin(now / 430 + (flip ? 1.7 : 0)) * 1.5);
+        const recoil = actor.recoilUntil > now ? actor.recoilDir * ((actor.recoilUntil - now) / 420) * 9 : 0;
+        const hurt = actor.hurtUntil > now && Math.floor(now / 70) % 2 === 0;
+        const skin = hurt ? "#ff4d4d" : "#f1b279";
+        const skinDark = hurt ? "#9c2424" : "#b86f4f";
+        const shirt = hurt ? "#ff7070" : (actor.id === "player" ? "#326ba8" : "#854aa8");
+        const shirtDark = hurt ? "#7e2020" : (actor.id === "player" ? "#1e3f68" : "#56306f");
+        const hair = actor.id === "player" ? "#533725" : "#242129";
+
+        ctx.save();
+        ctx.translate(x + recoil, y + breath);
+        if (flip) ctx.scale(-1, 1);
+        drawRect(-16, 73, 33, 6, "#202225");
+        drawRect(-13, 50, 10, 27, "#27333a");
+        drawRect(3, 50, 10, 27, "#27333a");
+        drawRect(-17, 42, 34, 30, shirtDark);
+        drawRect(-14, 39, 28, 29, shirt);
+        drawRect(-21, 49, 8, 20, shirtDark);
+        drawRect(13, 49, 8, 17, shirtDark);
+        drawRect(20, 57, 18, 5, skin);
+        drawRect(34, 56, 15, 4, "#303236");
+        drawRect(47, 57, 8, 2, "#1b1d20");
+        drawRect(-13, 19, 26, 23, skin);
+        drawRect(-12, 16, 24, 7, hair);
+        drawRect(-16, 22, 5, 12, hair);
+        drawRect(11, 23, 4, 10, hair);
+        drawRect(-8, 28, 4, 4, "#16171a");
+        drawRect(5, 28, 4, 4, "#16171a");
+        drawRect(-2, 36, 9, 2, skinDark);
+        if (actor.id === "ai") {
+          drawRect(-15, 12, 30, 5, "#2b222d");
+          drawRect(-9, 6, 18, 8, "#3e3144");
+        }
+        drawRect(-10, 68, 7, 15, "#262b35");
+        drawRect(4, 68, 7, 15, "#262b35");
+        ctx.restore();
+      }
+
+      function updateEffects(now) {
+        for (let i = game.particles.length - 1; i >= 0; i -= 1) {
+          const p = game.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += .045;
+          p.life -= 1;
+          if (p.life <= 0) game.particles.splice(i, 1);
+        }
+
+        for (let i = game.cardPops.length - 1; i >= 0; i -= 1) {
+          const pop = game.cardPops[i];
+          pop.y -= .85;
+          pop.life -= 1;
+          if (pop.life <= 0) game.cardPops.splice(i, 1);
+        }
+
+        for (let i = game.projectiles.length - 1; i >= 0; i -= 1) {
+          const projectile = game.projectiles[i];
+          if (now - projectile.started > projectile.duration) game.projectiles.splice(i, 1);
+        }
+      }
+
+      function drawProjectiles(now) {
+        game.projectiles.forEach((p) => {
+          const t = clamp((now - p.started) / p.duration, 0, 1);
+          const x = p.x1 + (p.x2 - p.x1) * t;
+          const y = p.y1 + (p.y2 - p.y1) * t + Math.sin(t * Math.PI) * -5;
+          const tx = p.x1 + (p.x2 - p.x1) * clamp(t - .14, 0, 1);
+          const ty = p.y1 + (p.y2 - p.y1) * clamp(t - .14, 0, 1);
+          ctx.globalAlpha = .45;
+          drawRect(tx, ty - 1, Math.max(3, Math.abs(x - tx)), 3, "#fff4a8");
+          ctx.globalAlpha = 1;
+          drawRect(x - 3, y - 2, 7, 4, "#fff7c9");
+          drawRect(x - 1, y - 1, 4, 2, "#ffcf4d");
+        });
+      }
+
+      function drawParticles() {
+        game.particles.forEach((p) => {
+          ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+          drawRect(p.x, p.y, p.size, p.size, p.color);
+          ctx.globalAlpha = 1;
+        });
+      }
+
+      function drawCardPops() {
+        game.cardPops.forEach((pop) => {
+          const progress = 1 - pop.life / pop.maxLife;
+          const scale = 1 + progress * .7;
+          ctx.save();
+          ctx.globalAlpha = clamp(pop.life / pop.maxLife, 0, 1);
+          ctx.translate(pop.x, pop.y);
+          ctx.scale(scale, scale);
+          drawRect(-15, -20, 30, 38, "#f7e4b1");
+          drawRect(-12, -17, 24, 32, "#3a3b43");
+          drawRect(-8, -12, 16, 7, pop.color);
+          ctx.fillStyle = "#fff7dd";
+          ctx.font = "bold 7px Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(pop.label.slice(0, 6), 0, 5);
+          ctx.restore();
+        });
+      }
+
+      els.botBtn.addEventListener("click", () => {
+        AudioKit.unlock();
+        beginDuel("bot");
+      });
+
+      els.localBtn.addEventListener("click", () => {
+        AudioKit.unlock();
+        beginDuel("local");
+      });
+
+      els.restartBtn.addEventListener("click", () => {
+        AudioKit.unlock();
+        beginDuel(game.mode);
+      });
+
+      els.muteBtn.addEventListener("click", () => {
+        AudioKit.unlock();
+        AudioKit.setMuted(!AudioKit.muted);
+      });
+
+      renderAll();
+      requestAnimationFrame(drawScene);
+    })();
+  </script>
+</body>
+</html>
